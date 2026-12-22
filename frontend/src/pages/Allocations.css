@@ -1,0 +1,390 @@
+
+.allocations-page {
+  min-height: 100vh;
+  background: #f7f8fc;
+  color: #20243a;
+}
+
+.allocations-header {
+  height: 76px;
+  padding: 0 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid #e9eaf0;
+}
+
+.allocations-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #263c80;
+  font-size: 24px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.allocations-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #555d72;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.allocations-container {
+  max-width: 1150px;
+  margin: auto;
+  padding: 55px 25px;
+}
+
+.allocations-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.allocations-heading p {
+  color: #6574b8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.allocations-heading h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 34px;
+}
+
+.allocations-heading h1 svg {
+  color: #6574b8;
+}
+
+.allocations-heading span {
+  color: #73798c;
+}
+
+.refresh-allocations {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: 1px solid #dfe3f1;
+  border-radius: 9px;
+  background: #fff;
+  color: #384b91;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.refresh-allocations:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.allocation-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 18px;
+  margin-bottom: 25px;
+  border: 1px solid #e3e6f2;
+  border-radius: 10px;
+  background: #fff;
+  color: #3d4f91;
+  font-weight: 700;
+}
+
+.allocation-success,
+.allocation-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  border-radius: 9px;
+}
+
+.allocation-success {
+  background: #e9f8ef;
+  color: #207344;
+}
+
+.allocation-error {
+  background: #fff0f0;
+  color: #b33a3a;
+}
+
+.allocation-message {
+  padding: 35px;
+  text-align: center;
+  color: #747b8e;
+}
+
+.allocation-empty {
+  padding: 65px 25px;
+  text-align: center;
+  background: #fff;
+  border: 1px dashed #d8dceb;
+  border-radius: 15px;
+}
+
+.allocation-empty svg {
+  color: #9ba7d1;
+}
+
+.allocation-empty h2 {
+  margin: 18px 0 8px;
+}
+
+.allocation-empty p {
+  color: #7b8192;
+}
+
+.allocations-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.allocation-card {
+  padding: 25px;
+  background: #fff;
+  border: 1px solid #e8eaf1;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px rgba(30, 40, 80, 0.04);
+}
+
+.allocation-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.allocation-id {
+  color: #858ba0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.allocation-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.status-pending {
+  background: #fff4db;
+  color: #9a6800;
+}
+
+.status-accepted {
+  background: #e5f2ff;
+  color: #2467a4;
+}
+
+.status-pickup_scheduled {
+  background: #eeeaff;
+  color: #6245a5;
+}
+
+.status-in_transit {
+  background: #e5f5ff;
+  color: #1876a2;
+}
+
+.status-delivered {
+  background: #e6f7ec;
+  color: #26804a;
+}
+
+.status-rejected,
+.status-cancelled {
+  background: #ffe9e9;
+  color: #b43d3d;
+}
+
+.allocation-card h2 {
+  margin: 22px 0;
+  font-size: 21px;
+}
+
+.allocation-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding: 18px;
+  background: #f8f9fd;
+  border-radius: 10px;
+}
+
+.allocation-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.allocation-details span {
+  color: #858ba0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.allocation-details strong {
+  color: #303b65;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.allocation-progress {
+  margin-top: 25px;
+}
+
+.allocation-progress h3 {
+  margin-bottom: 17px;
+  font-size: 14px;
+}
+
+.allocation-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.allocation-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #9a9fb0;
+  font-size: 9px;
+  text-align: center;
+}
+
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #eceef4;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.allocation-step.completed {
+  color: #3b589f;
+  font-weight: 700;
+}
+
+.allocation-step.completed .step-dot {
+  background: #3b589f;
+  color: #fff;
+}
+
+.allocation-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.allocation-actions button,
+.cancel-allocation,
+.advance-allocation {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.allocation-actions button:disabled,
+.cancel-allocation:disabled,
+.advance-allocation:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.accept-allocation {
+  flex: 1;
+  background: #315b9b;
+  color: #fff;
+}
+
+.reject-allocation {
+  flex: 1;
+  background: #fff0f0;
+  color: #b43d3d;
+}
+
+.cancel-allocation {
+  width: 100%;
+  margin-top: 22px;
+  background: #fff0f0;
+  color: #b43d3d;
+}
+
+.advance-allocation {
+  width: 100%;
+  margin-top: 22px;
+  background: #315b9b;
+  color: #fff;
+}
+
+.allocation-date {
+  margin-top: 22px;
+  padding-top: 15px;
+  border-top: 1px solid #eceef3;
+  color: #9297a6;
+  font-size: 11px;
+}
+
+@media (max-width: 750px) {
+  .allocations-header {
+    padding: 0 20px;
+  }
+
+  .allocations-container {
+    padding: 35px 18px;
+  }
+
+  .allocations-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .allocations-heading h1 {
+    font-size: 27px;
+  }
+
+  .allocations-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .allocation-details {
+    grid-template-columns: 1fr;
+  }
+
+  .allocation-step {
+    font-size: 8px;
+  }
+}

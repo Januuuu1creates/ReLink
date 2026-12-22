@@ -3,6 +3,13 @@ import { Routes, Route, Link, useNavigate } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Donate from './pages/Donate';
+import MyDonations from './pages/MyDonations';
+import FindResources from './pages/FindResources';
+import CreateRequest from './pages/CreateRequest';
+import MyRequests from './pages/MyRequests';
+import SmartMatches from './pages/SmartMatches';
+import Allocations from './pages/Allocations';
 
 import {
   ArrowRight,
@@ -197,6 +204,13 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/donate" element={<Donate />} />
+      <Route path="/my-donations" element={<MyDonations />} />
+      <Route path="/find-resources" element={<FindResources />} />
+      <Route path="/create-request" element={<CreateRequest />} />
+      <Route path="/my-requests" element={<MyRequests />} />
+      <Route path="/smart-matches" element={<SmartMatches />} />
+      <Route path="/allocations" element={<Allocations />} />
     </Routes>
   );
 }

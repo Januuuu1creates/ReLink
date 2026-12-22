@@ -1,3 +1,4 @@
+
 package com.relink.service;
 
 import com.relink.dto.MatchRecommendation;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -31,10 +33,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Deterministic, explainable matching engine that scores AVAILABLE donations
- * against OPEN NGO resource requests on a 100-point scale without mutating state.
- */
 @Service
 @Transactional(readOnly = true)
 public class MatchingService {
@@ -44,6 +42,9 @@ public class MatchingService {
     static final int QUANTITY_MAX_SCORE = 20;
     static final int URGENCY_MAX_SCORE = 15;
     static final int WAITING_TIME_MAX_SCORE = 10;
+
+    private static final List<RequestStatus> MATCHABLE_REQUEST_STATUSES =
+            List.of(RequestStatus.OPEN, RequestStatus.PARTIALLY_FULFILLED);
 
     private final DonationRepository donationRepository;
     private final ResourceRequestRepository resourceRequestRepository;
@@ -59,10 +60,6 @@ public class MatchingService {
         this.userRepository = userRepository;
     }
 
-    /**
-     * Returns relevant match recommendations for the authenticated user's role:
-     * DONOR -> their available donations, NGO -> their open requests, ADMIN -> all.
-     */
     public List<MatchRecommendation> getMatchesForAuthenticatedUser(String authenticatedEmail) {
         User currentUser = loadUserByEmail(authenticatedEmail);
         LocalDateTime now = LocalDateTime.now();
@@ -77,83 +74,97 @@ public class MatchingService {
         };
     }
 
-    /**
-     * Finds compatible OPEN NGO requests for a specific donation (owned by the donor or ADMIN).
-     */
-    public List<MatchRecommendation> getMatchesForDonation(Long donationId, String authenticatedEmail) {
+    public List<MatchRecommendation> getMatchesForDonation(
+            Long donationId, String authenticatedEmail
+    ) {
         Donation donation = donationRepository.findById(donationId)
                 .orElseThrow(() -> new DonationNotFoundException(donationId));
+
         User currentUser = loadUserByEmail(authenticatedEmail);
 
         boolean isAdmin = currentUser.getRole() == UserRole.ADMIN;
         boolean isOwner = donation.getDonor().getId().equals(currentUser.getId());
+
         if (!isAdmin && !isOwner) {
-            throw new UnauthorizedDonationActionException("You can only view matches for your own donations.");
+            throw new UnauthorizedDonationActionException(
+                    "You can only view matches for your own donations."
+            );
         }
 
-        if (donation.getStatus() != DonationStatus.AVAILABLE || donation.getQuantity() <= 0) {
+        if (donation.getStatus() != DonationStatus.AVAILABLE
+                || donation.getQuantity() <= 0) {
             return List.of();
         }
 
-        List<ResourceRequest> openRequests = resourceRequestRepository.findByStatusAndCategoryOrderByCreatedAtAsc(
-                RequestStatus.OPEN,
-                donation.getCategory()
-        );
+        List<ResourceRequest> requests =
+                resourceRequestRepository.findByStatusInAndCategoryOrderByCreatedAtAsc(
+                        MATCHABLE_REQUEST_STATUSES, donation.getCategory()
+                );
 
         LocalDateTime now = LocalDateTime.now();
-        return openRequests.stream()
+
+        return requests.stream()
                 .map(request -> evaluateMatch(donation, request, now))
                 .flatMap(Optional::stream)
                 .sorted(recommendationComparator())
                 .toList();
     }
 
-    /**
-     * Finds compatible AVAILABLE donations for a specific NGO request (owned by the NGO or ADMIN).
-     */
-    public List<MatchRecommendation> getMatchesForRequest(Long requestId, String authenticatedEmail) {
+    public List<MatchRecommendation> getMatchesForRequest(
+            Long requestId, String authenticatedEmail
+    ) {
         ResourceRequest request = resourceRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceRequestNotFoundException(requestId));
+
         User currentUser = loadUserByEmail(authenticatedEmail);
 
         boolean isAdmin = currentUser.getRole() == UserRole.ADMIN;
         boolean isOwner = request.getNgo().getId().equals(currentUser.getId());
+
         if (!isAdmin && !isOwner) {
-            throw new UnauthorizedRequestActionException("You can only view matches for your own resource requests.");
+            throw new UnauthorizedRequestActionException(
+                    "You can only view matches for your own resource requests."
+            );
         }
 
-        if (request.getStatus() != RequestStatus.OPEN || request.getQuantity() <= 0) {
+        if (!isMatchableRequest(request) || request.getQuantity() == null
+                || request.getQuantity() <= 0) {
             return List.of();
         }
 
-        List<Donation> availableDonations = donationRepository.findByStatusAndCategoryOrderByCreatedAtDesc(
-                DonationStatus.AVAILABLE,
-                request.getCategory()
-        );
+        List<Donation> donations =
+                donationRepository.findByStatusAndCategoryOrderByCreatedAtDesc(
+                        DonationStatus.AVAILABLE, request.getCategory()
+                );
 
         LocalDateTime now = LocalDateTime.now();
-        return availableDonations.stream()
+
+        return donations.stream()
                 .map(donation -> evaluateMatch(donation, request, now))
                 .flatMap(Optional::stream)
                 .sorted(recommendationComparator())
                 .toList();
     }
 
-    /**
-     * Evaluates a single donation-to-request pair using the deterministic 100-point algorithm.
-     * Returns empty if either item is ineligible or categories do not match exactly.
-     */
-    Optional<MatchRecommendation> evaluateMatch(Donation donation, ResourceRequest request, LocalDateTime referenceNow) {
-        if (donation.getStatus() != DonationStatus.AVAILABLE || request.getStatus() != RequestStatus.OPEN) {
+    Optional<MatchRecommendation> evaluateMatch(
+            Donation donation,
+            ResourceRequest request,
+            LocalDateTime referenceNow
+    ) {
+        if (donation.getStatus() != DonationStatus.AVAILABLE
+                || !isMatchableRequest(request)) {
             return Optional.empty();
         }
+
         if (donation.getQuantity() == null || donation.getQuantity() <= 0
                 || request.getQuantity() == null || request.getQuantity() <= 0) {
             return Optional.empty();
         }
+
         if (donation.getCategory() != request.getCategory()) {
             return Optional.empty();
         }
+
         if (!unitsMatch(donation.getUnit(), request.getUnit())) {
             return Optional.empty();
         }
@@ -161,49 +172,55 @@ public class MatchingService {
         List<String> reasons = new ArrayList<>();
         int score = 0;
 
-        // 1. Category (30 points - mandatory exact match)
         score += CATEGORY_MAX_SCORE;
-        reasons.add("Exact category match: " + donation.getCategory() + " (+" + CATEGORY_MAX_SCORE + ")");
+        reasons.add("Exact category match: " + donation.getCategory()
+                + " (+" + CATEGORY_MAX_SCORE + ")");
 
-        // 2. Location (25 points - city-level comparison, not geographic distance)
         boolean sameCity = donation.getCity() != null && request.getCity() != null
                 && donation.getCity().trim().equalsIgnoreCase(request.getCity().trim());
+
         if (sameCity) {
             score += LOCATION_MAX_SCORE;
-            reasons.add("Same city match: " + request.getCity().trim() + " (+" + LOCATION_MAX_SCORE + ")");
+            reasons.add("Same city match: " + request.getCity().trim()
+                    + " (+" + LOCATION_MAX_SCORE + ")");
         } else {
             reasons.add("Different cities (donation in " + donation.getCity()
                     + ", request in " + request.getCity() + ") (+0)");
         }
 
-        // 3. Quantity (20 points - full vs partial fulfillment)
         int donationQty = donation.getQuantity();
         int requestedQty = request.getQuantity();
         int fulfillableQty = Math.min(donationQty, requestedQty);
+
         if (donationQty >= requestedQty) {
             score += QUANTITY_MAX_SCORE;
             reasons.add("Sufficient quantity: " + donationQty + " available covers "
                     + requestedQty + " requested (+" + QUANTITY_MAX_SCORE + ")");
         } else {
             int partialScore = Math.min(QUANTITY_MAX_SCORE - 1,
-                    Math.max(1, (int) Math.round((double) QUANTITY_MAX_SCORE * donationQty / requestedQty)));
+                    Math.max(1, (int) Math.round(
+                            (double) QUANTITY_MAX_SCORE * donationQty / requestedQty
+                    )));
             score += partialScore;
-            reasons.add("Partial quantity match: can fulfill " + fulfillableQty + " of "
-                    + requestedQty + " requested (+" + partialScore + ")");
+            reasons.add("Partial quantity match: can fulfill " + fulfillableQty
+                    + " of " + requestedQty + " requested (+" + partialScore + ")");
         }
 
-        // 4. Urgency (15 points)
         int urgencyScore = scoreUrgency(request.getUrgency());
         score += urgencyScore;
-        reasons.add("NGO request urgency is " + request.getUrgency() + " (+" + urgencyScore + ")");
+        reasons.add("NGO request urgency is " + request.getUrgency()
+                + " (+" + urgencyScore + ")");
 
-        // 5. Waiting time (10 points)
         long daysWaiting = request.getCreatedAt() != null
-                ? Math.max(0, ChronoUnit.DAYS.between(request.getCreatedAt(), referenceNow))
+                ? Math.max(0, ChronoUnit.DAYS.between(
+                        request.getCreatedAt(), referenceNow
+                ))
                 : 0;
+
         int waitingScore = scoreWaitingTime(daysWaiting);
         score += waitingScore;
-        reasons.add("Request open for " + daysWaiting + " day(s) (+" + waitingScore + ")");
+        reasons.add("Request open for " + daysWaiting + " day(s) (+"
+                + waitingScore + ")");
 
         return Optional.of(new MatchRecommendation(
                 donation.getId(),
@@ -222,58 +239,76 @@ public class MatchingService {
     }
 
     private List<MatchRecommendation> matchForDonor(Long donorId, LocalDateTime now) {
-        List<Donation> myDonations = donationRepository.findByDonorIdAndStatusOrderByCreatedAtDesc(
-                donorId, DonationStatus.AVAILABLE
-        );
-        if (myDonations.isEmpty()) {
+        List<Donation> donations =
+                donationRepository.findByDonorIdAndStatusOrderByCreatedAtDesc(
+                        donorId, DonationStatus.AVAILABLE
+                );
+
+        if (donations.isEmpty()) {
             return List.of();
         }
 
-        Set<DonationCategory> categories = myDonations.stream()
+        Set<DonationCategory> categories = donations.stream()
                 .map(Donation::getCategory)
                 .collect(Collectors.toSet());
 
-        Map<DonationCategory, List<ResourceRequest>> requestsByCategory = resourceRequestRepository
-                .findByStatusAndCategoryInOrderByCreatedAtAsc(RequestStatus.OPEN, categories)
-                .stream()
-                .collect(Collectors.groupingBy(ResourceRequest::getCategory));
+        Map<DonationCategory, List<ResourceRequest>> requestsByCategory =
+                resourceRequestRepository
+                        .findByStatusInAndCategoryInOrderByCreatedAtAsc(
+                                MATCHABLE_REQUEST_STATUSES, categories
+                        )
+                        .stream()
+                        .collect(Collectors.groupingBy(ResourceRequest::getCategory));
 
-        return scoreGroupedPairs(myDonations, requestsByCategory, now);
+        return scoreGroupedPairs(donations, requestsByCategory, now);
     }
 
     private List<MatchRecommendation> matchForNgo(Long ngoId, LocalDateTime now) {
-        List<ResourceRequest> myRequests = resourceRequestRepository.findByNgoIdAndStatusOrderByCreatedAtAsc(
-                ngoId, RequestStatus.OPEN
-        );
-        if (myRequests.isEmpty()) {
+        List<ResourceRequest> requests =
+                resourceRequestRepository.findByNgoIdAndStatusInOrderByCreatedAtAsc(
+                        ngoId, MATCHABLE_REQUEST_STATUSES
+                );
+
+        if (requests.isEmpty()) {
             return List.of();
         }
 
-        Set<DonationCategory> categories = myRequests.stream()
+        Set<DonationCategory> categories = requests.stream()
                 .map(ResourceRequest::getCategory)
                 .collect(Collectors.toSet());
 
-        List<Donation> availableDonations = donationRepository.findByStatusAndCategoryInOrderByCreatedAtDesc(
-                DonationStatus.AVAILABLE, categories
-        );
+        List<Donation> donations =
+                donationRepository.findByStatusAndCategoryInOrderByCreatedAtDesc(
+                        DonationStatus.AVAILABLE, categories
+                );
 
-        Map<DonationCategory, List<ResourceRequest>> requestsByCategory = myRequests.stream()
-                .collect(Collectors.groupingBy(ResourceRequest::getCategory));
+        Map<DonationCategory, List<ResourceRequest>> requestsByCategory =
+                requests.stream()
+                        .collect(Collectors.groupingBy(ResourceRequest::getCategory));
 
-        return scoreGroupedPairs(availableDonations, requestsByCategory, now);
+        return scoreGroupedPairs(donations, requestsByCategory, now);
     }
 
     private List<MatchRecommendation> matchAll(LocalDateTime now) {
-        List<Donation> availableDonations = donationRepository.findByStatusOrderByCreatedAtDesc(DonationStatus.AVAILABLE);
-        if (availableDonations.isEmpty()) {
+        List<Donation> donations =
+                donationRepository.findByStatusOrderByCreatedAtDesc(
+                        DonationStatus.AVAILABLE
+                );
+
+        if (donations.isEmpty()) {
             return List.of();
         }
 
-        List<ResourceRequest> openRequests = resourceRequestRepository.findByStatusOrderByCreatedAtDesc(RequestStatus.OPEN);
-        Map<DonationCategory, List<ResourceRequest>> requestsByCategory = openRequests.stream()
-                .collect(Collectors.groupingBy(ResourceRequest::getCategory));
+        List<ResourceRequest> requests =
+                resourceRequestRepository.findByStatusInOrderByCreatedAtDesc(
+                        MATCHABLE_REQUEST_STATUSES
+                );
 
-        return scoreGroupedPairs(availableDonations, requestsByCategory, now);
+        Map<DonationCategory, List<ResourceRequest>> requestsByCategory =
+                requests.stream()
+                        .collect(Collectors.groupingBy(ResourceRequest::getCategory));
+
+        return scoreGroupedPairs(donations, requestsByCategory, now);
     }
 
     private List<MatchRecommendation> scoreGroupedPairs(
@@ -282,14 +317,26 @@ public class MatchingService {
             LocalDateTime now
     ) {
         List<MatchRecommendation> recommendations = new ArrayList<>();
+
         for (Donation donation : donations) {
-            List<ResourceRequest> categoryRequests = requestsByCategory.getOrDefault(donation.getCategory(), List.of());
-            for (ResourceRequest request : categoryRequests) {
-                evaluateMatch(donation, request, now).ifPresent(recommendations::add);
+            List<ResourceRequest> requests = requestsByCategory.getOrDefault(
+                    donation.getCategory(), List.of()
+            );
+
+            for (ResourceRequest request : requests) {
+                evaluateMatch(donation, request, now)
+                        .ifPresent(recommendations::add);
             }
         }
+
         recommendations.sort(recommendationComparator());
         return recommendations;
+    }
+
+    private boolean isMatchableRequest(ResourceRequest request) {
+        return request != null
+                && request.getStatus() != null
+                && MATCHABLE_REQUEST_STATUSES.contains(request.getStatus());
     }
 
     private int scoreUrgency(RequestUrgency urgency) {
@@ -305,34 +352,43 @@ public class MatchingService {
         if (donationUnit == null || requestUnit == null) {
             return false;
         }
-        String normalizedDonationUnit = donationUnit.trim();
-        String normalizedRequestUnit = requestUnit.trim();
-        return !normalizedDonationUnit.isEmpty()
-                && !normalizedRequestUnit.isEmpty()
-                && normalizedDonationUnit.equalsIgnoreCase(normalizedRequestUnit);
+
+        String normalizedDonation = normalizeUnit(donationUnit);
+        String normalizedRequest = normalizeUnit(requestUnit);
+
+        return !normalizedDonation.isEmpty()
+                && normalizedDonation.equals(normalizedRequest);
+    }
+
+    private String normalizeUnit(String unit) {
+        String normalized = unit.trim().toLowerCase(Locale.ROOT);
+
+        if (normalized.equals("peices") || normalized.equals("piece")) {
+            normalized = "pieces";
+        }
+
+        return normalized;
     }
 
     private int scoreWaitingTime(long daysWaiting) {
-        if (daysWaiting >= 14) {
-            return WAITING_TIME_MAX_SCORE;
-        }
-        if (daysWaiting >= 7) {
-            return 8;
-        }
-        if (daysWaiting >= 3) {
-            return 6;
-        }
-        if (daysWaiting >= 1) {
-            return 4;
-        }
+        if (daysWaiting >= 14) return WAITING_TIME_MAX_SCORE;
+        if (daysWaiting >= 7) return 8;
+        if (daysWaiting >= 3) return 6;
+        if (daysWaiting >= 1) return 4;
         return 2;
     }
 
     private Comparator<MatchRecommendation> recommendationComparator() {
         return Comparator.comparingInt(MatchRecommendation::matchScore).reversed()
                 .thenComparingInt(rec -> -urgencyRank(rec.urgency()))
-                .thenComparing(MatchRecommendation::donationId, Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(MatchRecommendation::requestId, Comparator.nullsLast(Comparator.naturalOrder()));
+                .thenComparing(
+                        MatchRecommendation::donationId,
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                )
+                .thenComparing(
+                        MatchRecommendation::requestId,
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                );
     }
 
     private int urgencyRank(RequestUrgency urgency) {
@@ -346,7 +402,10 @@ public class MatchingService {
 
     private User loadUserByEmail(String email) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+
         return userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + normalizedEmail));
+                .orElseThrow(() -> new UsernameNotFoundException(
+                        "User not found with email: " + normalizedEmail
+                ));
     }
 }

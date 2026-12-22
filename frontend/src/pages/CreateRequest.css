@@ -1,0 +1,233 @@
+
+.create-request-page {
+  min-height: 100vh;
+  background: #f8faf9;
+  color: #24352e;
+}
+
+.create-request-header {
+  height: 75px;
+  padding: 0 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  border-bottom: 1px solid #e7eee9;
+}
+
+.create-request-brand,
+.create-request-back {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #285b43;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.create-request-brand {
+  font-size: 23px;
+}
+
+.create-request-back {
+  font-size: 14px;
+}
+
+.create-request-container {
+  width: min(850px, 90%);
+  margin: 50px auto;
+}
+
+.create-request-heading {
+  margin-bottom: 30px;
+}
+
+.create-request-heading > p {
+  color: #39815c;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.create-request-heading h1 {
+  margin: 10px 0;
+  color: #203c2e;
+  font-size: clamp(28px, 5vw, 40px);
+}
+
+.create-request-heading > span {
+  color: #78867e;
+  font-size: 15px;
+}
+
+.create-request-form {
+  padding: 30px;
+  border: 1px solid #e5ece7;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 5px 20px rgba(30, 65, 45, 0.04);
+}
+
+.request-form-section {
+  margin-bottom: 32px;
+}
+
+.request-form-section h2 {
+  margin-bottom: 22px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #edf1ee;
+  color: #285b43;
+  font-size: 19px;
+}
+
+.request-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.request-field label {
+  color: #425b4b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.request-field input,
+.request-field select,
+.request-field textarea {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #dce8df;
+  border-radius: 9px;
+  background: #fff;
+  color: #35483c;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.request-field input:focus,
+.request-field select:focus,
+.request-field textarea:focus {
+  border-color: #39815c;
+}
+
+.request-field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.request-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.submit-resource-request {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: #285b43;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.submit-resource-request:hover {
+  background: #1e4934;
+}
+
+.submit-resource-request:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.request-form-note {
+  margin-top: 14px;
+  color: #829087;
+  font-size: 12px;
+  text-align: center;
+}
+
+.request-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #fff0ee;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.request-success {
+  width: min(500px, 90%);
+  margin: 100px auto;
+  padding: 45px 30px;
+  border: 1px solid #e5ece7;
+  border-radius: 16px;
+  background: white;
+  text-align: center;
+}
+
+.request-success > svg {
+  color: #39815c;
+}
+
+.request-success h1 {
+  margin: 18px 0 10px;
+  color: #203c2e;
+}
+
+.request-success p {
+  margin-bottom: 25px;
+  color: #78867e;
+  line-height: 1.7;
+}
+
+.request-success button {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  background: #285b43;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.request-success .request-another-button {
+  margin-top: 12px;
+  border: 1px solid #dce8df;
+  background: white;
+  color: #285b43;
+}
+
+@media (max-width: 650px) {
+  .create-request-header {
+    padding: 0 5%;
+  }
+
+  .create-request-container {
+    margin: 35px auto;
+  }
+
+  .create-request-form {
+    padding: 20px;
+  }
+
+  .request-form-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
