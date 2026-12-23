@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Heart, ArrowLeft, Package, CheckCircle } from 'lucide-react';
 import api from '../services/api';
-import './Donation.css';
-
+import "../pages/Donation.css";
 export default function Donate() {
   const navigate = useNavigate();
 

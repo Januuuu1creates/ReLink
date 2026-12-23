@@ -20,3 +20,9 @@ build/
 # OS files
 .DS_Store
 Thumbs.db
+# Runtime logs and generated diagnostics
+*.log
+backend/META-INF/
+backend/spring-startup-check.txt
+backend/startup-error.txt
+backend/startup-log.txt

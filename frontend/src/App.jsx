@@ -3,7 +3,7 @@ import { Routes, Route, Link, useNavigate } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
-import Donate from './pages/Donate';
+import Donate from "./components/Donate";
 import MyDonations from './pages/MyDonations';
 import FindResources from './pages/FindResources';
 import CreateRequest from './pages/CreateRequest';
