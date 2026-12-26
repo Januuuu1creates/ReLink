@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, User, Mail, Lock, Phone, ArrowRight } from 'lucide-react';
-import api from '../services/api';
+import api, { getApiErrorMessage } from '../services/api';
 import './Auth.css';
 
 function Register() {
@@ -37,9 +37,7 @@ function Register() {
       alert('Account created successfully! Please sign in.');
       navigate('/login');
     } catch (err) {
-      const message = err.response?.data?.message
-        || 'Registration failed. Please try again.';
-
+      const message = getApiErrorMessage(err, 'Registration failed. Please try again.');
       setError(message);
     } finally {
       setLoading(false);

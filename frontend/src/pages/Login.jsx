@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
-import api from '../services/api';
+import api, { getApiErrorMessage } from '../services/api';
 import './Auth.css';
 
 export default function Login() {
@@ -39,11 +39,7 @@ export default function Login() {
 
       navigate('/dashboard');
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.message ||
-        'Login failed. Check your credentials.'
-      );
+      setError(getApiErrorMessage(err, 'Login failed. Check your credentials.'));
     } finally {
       setLoading(false);
     }
